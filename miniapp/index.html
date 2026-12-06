@@ -84,10 +84,10 @@ const skel=()=>'<div class="sk"></div>'.repeat(5);
 function home(){const pop=[...T].filter(t=>t.n).sort((a,b)=>b.avg*Math.log(b.n+1)-a.avg*Math.log(a.n+1)).slice(0,5),nw=[...T].sort((a,b)=>b.d-a.d).slice(0,4);
 return`<div class="row"><div class="sp"><span class="mu">Привет, ${esc(U.first_name)}</span><h1>Новый звук</h1></div><div class="cv" style="--h:350;width:46px;height:46px;border-radius:50%" data-a="tab" data-id="me">${esc(U.first_name[0])}</div></div>
 <h2>Популярное</h2><div class="hs">${pop.map(t=>`<div class="card" data-a="t" data-id="${t.id}">${cv(t.title)}<b>${esc(t.title)}</b><span class="mu">${esc(art(t.aid).name)} ${t.avg.toFixed(1)}</span></div>`).join('')}</div>
-<h2>Недавно в канале</h2>${nw.map(row).join('')}<h2>Музыканты</h2><div class="chips">${A.map(a=>`<button class="chip" data-a="ar" data-id="${a.id}">${esc(a.name)}</button>`).join('')}</div>`}
+<h2>Недавно в канале</h2>${nw.map(row).join('')}<h2>Музыканты</h2><div class="chips">${A.filter(a=>a.card).map(a=>`<button class="chip" data-a="ar" data-id="${a.id}">${esc(a.name)}</button>`).join('')}</div>`}
 function res(){let r=T.filter(t=>(t.title+art(t.aid).name).toLowerCase().includes(q.toLowerCase()));
 r.sort(sort=='avg'?(a,b)=>b.avg-a.avg:sort=='new'?(a,b)=>b.d-a.d:(a,b)=>b.n-a.n);
-const ar=q?A.filter(a=>a.name.toLowerCase().includes(q.toLowerCase())):[];
+const ar=q?A.filter(a=>a.card&&a.name.toLowerCase().includes(q.toLowerCase())):[];
 return(ar.length?`<h2>Музыканты</h2><div class="chips">${ar.map(a=>`<button class="chip" data-a="ar" data-id="${a.id}">${esc(a.name)}</button>`).join('')}</div><h2>Треки</h2>`:'')+(r.length?r.map(row).join(''):empty('?','Ничего не нашли','Проверь написание или поищи по имени музыканта.'))}
 function search(){return`<h1>Поиск</h1><div style="margin:16px 0"><input id="q" placeholder="Трек или музыкант" value="${esc(q)}"></div>
 <div class="chips">${[['pop','Популярные'],['avg','С высокой оценкой'],['new','Новые']].map(([k,n])=>`<button class="chip ${sort==k?'on':''}" data-a="sort" data-id="${k}">${n}</button>`).join('')}</div><div id="res">${res()}</div>`}
@@ -111,11 +111,13 @@ ${own?`<p class="mu" style="text-align:center;margin:20px 0">Свои треки
 <div class="eq" id="eq">${[...Array(10)].map((_,i)=>`<button data-a="bar" data-id="${i+1}" style="--hh:${34+i*9}%" class="${i<sel?'on':''}" aria-label="${i+1}"></button>`).join('')}</div>
 <button class="btn" id="go" data-a="send" data-id="${id}" ${sel?'':'disabled'}>${votes[id]?'Изменить оценку':'Оценить'}</button>`}
 <button class="btn ghost" data-a="pl" data-id="${id}">${pl.has(id)?'Убрать из плейлиста':'Добавить в плейлист'}</button>`)}
-function artist(id){const a=art(id),r=T.filter(t=>t.aid==id),m=r.filter(t=>t.n),avg=m.length?(m.reduce((s,t)=>s+t.avg,0)/m.length).toFixed(1):'—';
-openOv(`<div style="text-align:center">${cv(a.name,'xl').replace('xl','xl')}<h1 style="margin-top:18px">${esc(a.name)}</h1><span class="mu">@${esc(a.tg)}</span></div>
+function artist(id){const a=art(id)||{id,name:U.first_name,tg:U.username||'',bio:'',card:0},r=T.filter(t=>t.aid==id),m=r.filter(t=>t.n),avg=m.length?(m.reduce((s,t)=>s+t.avg,0)/m.length).toFixed(1):'—';
+const L=[['tgk','Тгк'],['sc','SoundCloud'],['tiktok','TikTok'],['ym','Яндекс Музыка'],['spotify','Spotify'],['vk','VK'],['ig','Instagram']].filter(([k])=>a[k]).map(([k,n])=>`<a class="chip" href="${esc(a[k])}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">${n}</a>`).join('');
+const pic=a.ph?`<div class="cv xl" style="--h:350;background:url(/photo/${a.id}) center/cover"></div>`:cv(a.name,'xl');
+openOv(`<div style="text-align:center">${pic}<h1 style="margin-top:18px">${esc(a.name)}</h1>${a.tg?`<a class="mu" href="https://t.me/${esc(a.tg)}" style="text-decoration:none">@${esc(a.tg)}</a>`:''}</div>
 <div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat"><b>${r.length}</b><span class="mu">треков</span></div><div class="stat"><b>${avg}</b><span class="mu">средняя оценка</span></div></div>
-<p>${esc(a.bio||'Описание пока не добавлено.')}</p>${a.sc?`<div class="chips" style="margin-top:12px"><span class="chip">${esc(a.sc)}</span></div>`:''}
-${id==me.aid?'<button class="btn ghost" data-a="edit">Редактировать карточку</button>':''}<h2>Треки</h2>${r.map(row).join('')}`)}
+${a.card?`<p>${esc(a.bio||'Описание пока не добавлено.')}</p>`:'<p class="mu">Карточка пока не создана.</p>'}${L?`<div class="chips" style="margin-top:12px">${L}</div>`:''}
+${id==me.aid?`<button class="btn ghost" data-a="edit">${a.card?'Изменить карточку':'Создать карточку'}</button>`:''}<h2>Треки</h2>${r.length?r.map(row).join(''):empty('♪','Треков пока нет','Они появятся после публикации через бота.')}`)}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,id=el.dataset.id;
 if(a=='tab'){stack=[];$('#ov').classList.remove('open');tab=id;render();$('#app').scrollTop=0;hap()}
 else if(a=='t')track(+id);else if(a=='ar')artist(+id);else if(a=='back')back();
@@ -124,7 +126,7 @@ else if(a=='pl'){e.stopPropagation();pl.has(+id)?pl.delete(+id):pl.add(+id);api(
 if(stack.length){const s=stack.pop();back();track(+id)}else render()}
 else if(a=='bar'){sel=+id;hap();document.querySelectorAll('#eq button').forEach((b,i)=>b.classList.toggle('on',i<sel));$('#big').textContent=sel;$('#go').disabled=false}
 else if(a=='send'){const t=trk(+id);el.disabled=true;api('rate',{track:+id,score:sel}).then(r=>{t.avg=r.avg;t.n=r.n;votes[id]=sel;toast('Оценка сохранена');hap();back();setTimeout(()=>track(+id),50)}).catch(x=>{toast(x.message);el.disabled=false})}
-else if(a=='edit')toast('Напиши боту /bio и текст или /sc и ссылку')});
+else if(a=='edit')toast('Нажми «🎤 Карточка артиста» в чате с ботом')});
 document.addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value;$('#res').innerHTML=res()}});
 $('#app').innerHTML=skel();
 async function api(p,b){const r=await fetch('/api/'+p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json','X-Init-Data':tg?tg.initData:''},body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Ошибка сервера');return j}
