@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Новый звук</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Manrope:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050505;--s1:#151212;--s2:#211c1b;--line:#322a28;--tx:#f6f6f6;--mu:#8f8f8f;--v:#ff4d5e;--v2:#fff;--glow:rgba(255,255,255,.35);--vglow:rgba(255,77,94,.5);
+--hd:'Unbounded','Arial Black',sans-serif;--bd:'Manrope',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--tx);font:500 15px/1.4 var(--bd)}
+body{background:var(--bg);padding-top:env(safe-area-inset-top,0)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#app{position:relative;z-index:1;max-width:520px;margin:0 auto;height:100%;overflow-y:auto;padding:18px 18px calc(110px + env(safe-area-inset-bottom,0))}
+h1,h2,.hd{font-family:var(--hd);font-weight:800;letter-spacing:-.02em}
+h1{font-size:30px;line-height:1.05}h2{font-size:17px;margin:26px 0 12px}
+.mu{color:var(--mu);font-size:13px}.row{display:flex;align-items:center;gap:12px}.sp{flex:1;min-width:0}
+.cv{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font:800 20px var(--hd);
+background:linear-gradient(135deg,hsl(var(--h) 80% 52%),hsl(calc(var(--h) + 12) 70% 14%));box-shadow:0 6px 18px hsl(var(--h) 90% 50%/.3)}
+.cv.xl{width:min(64vw,260px);height:min(64vw,260px);border-radius:34px;font-size:84px;margin:8px auto 0;box-shadow:0 0 90px rgba(255,255,255,.22)}
+.tr{padding:10px;border-radius:18px;transition:background .2s}.tr:active{background:var(--s1)}
+.tr b,.card b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc{font:800 13px var(--hd);padding:6px 10px;border-radius:999px;background:var(--s2);color:var(--v2)}
+.add{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--mu);font-size:18px}
+.add.on{background:var(--v);border-color:var(--v);color:#fff;box-shadow:0 0 16px var(--vglow)}
+.hs{display:flex;gap:14px;overflow-x:auto;margin:0 -18px;padding:0 18px 6px;scrollbar-width:none}
+.card{flex:none;width:138px}.card .cv{width:138px;height:138px;border-radius:24px;font-size:48px;margin-bottom:8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{padding:8px 14px;border-radius:999px;background:var(--s1);border:1px solid var(--line);font-size:13px}
+.chip.on{background:#fff;border-color:#fff;color:#000}
+.av{width:56px;height:56px;border-radius:50%;object-fit:cover}.av.big{width:88px;height:88px;font-size:34px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.stat{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:14px 10px}
+.stat b{font:800 22px var(--hd);display:block}
+.btn{width:100%;padding:16px;border-radius:18px;background:linear-gradient(135deg,var(--v),#6d3fe0);font-weight:700;box-shadow:0 10px 30px var(--vglow);margin-top:14px}
+.btn.ghost{background:var(--s1);box-shadow:none;border:1px solid var(--line)}.btn[disabled]{opacity:.5;box-shadow:none}
+input{width:100%;padding:15px 18px;border-radius:18px;background:var(--s1);border:1px solid var(--line);color:var(--tx);font:inherit;outline:0}
+input:focus{border-color:#fff}
+.empty{text-align:center;padding:50px 20px;color:var(--mu)}.empty i{font:800 54px var(--hd);display:block;color:var(--s2);margin-bottom:10px}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0));width:min(92vw,480px);
+display:flex;padding:6px;border-radius:26px;background:rgba(17,17,17,.82);backdrop-filter:blur(18px);border:1px solid var(--line);z-index:5}
+nav button{flex:1;padding:10px 0 8px;border-radius:20px;color:var(--mu);font-size:11px;display:grid;justify-items:center;gap:3px;transition:.25s}
+nav button.on{background:#fff;color:#000;box-shadow:0 0 22px var(--glow)}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ov{position:fixed;inset:0;z-index:9;background:rgba(5,5,5,.9);backdrop-filter:blur(14px);overflow-y:auto;padding:calc(14px + env(safe-area-inset-top,0)) 18px 40px;
+transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#ov.open{transform:none}#ov>div{max-width:520px;margin:0 auto}
+.x{width:40px;height:40px;border-radius:50%;background:var(--s1);border:1px solid var(--line);font-size:18px}
+.big{font:800 86px/1 var(--hd);text-align:center;margin:18px 0 4px;color:#fff;text-shadow:0 0 40px var(--glow)}
+.eq{display:flex;gap:7px;align-items:flex-end;height:120px;margin:16px 0}
+.eq button{flex:1;border-radius:8px;background:var(--s2);height:var(--hh);transition:background .2s,box-shadow .2s,transform .15s}
+.eq button.on{background:linear-gradient(180deg,#ffd9de,#ff3d55);box-shadow:0 0 18px var(--glow)}.eq button:active{transform:scaleY(.94)}
+#toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0));transform:translate(-50%,-90px);z-index:20;background:#fff;color:#000;padding:12px 20px;border-radius:999px;font-weight:700;transition:transform .35s;box-shadow:0 10px 30px var(--glow)}
+#toast.on{transform:translate(-50%,0)}
+.sk{height:64px;border-radius:18px;margin:8px 0;background:linear-gradient(90deg,var(--s1),var(--s2),var(--s1));background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+body::before,body::after{content:"";position:fixed;pointer-events:none;z-index:0}
+body::before{left:50%;top:-30vmax;width:120vmax;height:120vmax;margin-left:-60vmax;border-radius:50%;
+background:repeating-conic-gradient(rgba(255,255,255,.07) 0 1.5deg,transparent 1.5deg 20deg);
+-webkit-mask:radial-gradient(circle,#000 0,transparent 62%);mask:radial-gradient(circle,#000 0,transparent 62%);animation:spin 160s linear infinite}
+body::after{inset:0;background:radial-gradient(60% 38% at 50% 6%,rgba(255,255,255,.3),rgba(255,40,70,.18) 40%,transparent 72%);animation:pulse 11s ease-in-out infinite alternate}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{from{opacity:.55;transform:scale(1)}to{opacity:1;transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<div id="app"></div><nav id="nav"></nav><div id="ov"></div><div id="toast"></div>
+<script>
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#050505');tg.setBackgroundColor&&tg.setBackgroundColor('#050505')}
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hue=s=>(340+[...s].reduce((a,c)=>a+c.charCodeAt(0),0)%30)%360,hap=()=>tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccurred('light');
+const U=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||{id:1,first_name:'Артём',username:'artem'};
+let A=[],T=[];
+const me={aid:0};let pl=new Set(),votes={},tab='home',q='',sort='pop',stack=[];
+const art=id=>A.find(a=>a.id==id),trk=id=>T.find(t=>t.id==id),sc=t=>t.n?t.avg.toFixed(1):'нет оценок';
+const cv=(t,c='')=>`<div class="cv ${c}" style="--h:${hue(t)}">${esc(t[0].toUpperCase())}</div>`;
+const plur=n=>n+(n%10==1&&n%100!=11?' оценка':[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?' оценки':' оценок');
+const I={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',
+list:'<path d="M4 6h12M4 12h12M4 18h8"/><circle cx="19" cy="17" r="2"/><path d="M21 17V8"/>',mine:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'};
+const N={home:'Главная',search:'Поиск',list:'Плейлист',mine:'Мои треки',me:'Профиль'};
+$('#nav').innerHTML=Object.keys(N).map(k=>`<button data-a="tab" data-id="${k}"><svg viewBox="0 0 24 24">${I[k]}</svg>${N[k]}</button>`).join('');
+function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
+function row(t){const a=art(t.aid);return`<div class="tr row" data-a="t" data-id="${t.id}">${cv(t.title)}<div class="sp"><b>${esc(t.title)}</b><span class="mu">${esc(a.name)}</span></div>
+<span class="sc">${t.n?t.avg.toFixed(1):'—'}</span><button class="add ${pl.has(t.id)?'on':''}" data-a="pl" data-id="${t.id}" aria-label="В плейлист">${pl.has(t.id)?'✓':'+'}</button></div>`}
+const empty=(i,t,s)=>`<div class="empty"><i>${i}</i><b>${t}</b><p class="mu">${s}</p></div>`;
+const skel=()=>'<div class="sk"></div>'.repeat(5);
+function home(){const pop=[...T].filter(t=>t.n).sort((a,b)=>b.avg*Math.log(b.n+1)-a.avg*Math.log(a.n+1)).slice(0,5),nw=[...T].sort((a,b)=>b.d-a.d).slice(0,4);
+return`<div class="row"><div class="sp"><span class="mu">Привет, ${esc(U.first_name)}</span><h1>Новый звук</h1></div><div class="cv" style="--h:350;width:46px;height:46px;border-radius:50%" data-a="tab" data-id="me">${esc(U.first_name[0])}</div></div>
+<h2>Популярное</h2><div class="hs">${pop.map(t=>`<div class="card" data-a="t" data-id="${t.id}">${cv(t.title)}<b>${esc(t.title)}</b><span class="mu">${esc(art(t.aid).name)} ${t.avg.toFixed(1)}</span></div>`).join('')}</div>
+<h2>Недавно в канале</h2>${nw.map(row).join('')}<h2>Музыканты</h2><div class="chips">${A.map(a=>`<button class="chip" data-a="ar" data-id="${a.id}">${esc(a.name)}</button>`).join('')}</div>`}
+function res(){let r=T.filter(t=>(t.title+art(t.aid).name).toLowerCase().includes(q.toLowerCase()));
+r.sort(sort=='avg'?(a,b)=>b.avg-a.avg:sort=='new'?(a,b)=>b.d-a.d:(a,b)=>b.n-a.n);
+const ar=q?A.filter(a=>a.name.toLowerCase().includes(q.toLowerCase())):[];
+return(ar.length?`<h2>Музыканты</h2><div class="chips">${ar.map(a=>`<button class="chip" data-a="ar" data-id="${a.id}">${esc(a.name)}</button>`).join('')}</div><h2>Треки</h2>`:'')+(r.length?r.map(row).join(''):empty('?','Ничего не нашли','Проверь написание или поищи по имени музыканта.'))}
+function search(){return`<h1>Поиск</h1><div style="margin:16px 0"><input id="q" placeholder="Трек или музыкант" value="${esc(q)}"></div>
+<div class="chips">${[['pop','Популярные'],['avg','С высокой оценкой'],['new','Новые']].map(([k,n])=>`<button class="chip ${sort==k?'on':''}" data-a="sort" data-id="${k}">${n}</button>`).join('')}</div><div id="res">${res()}</div>`}
+const list=()=>{const r=T.filter(t=>pl.has(t.id));return`<h1>Плейлист</h1><div style="height:12px"></div>${r.length?r.map(row).join(''):empty('♪','Плейлист пуст','Нажми + у любого трека, чтобы сохранить его сюда.')}`};
+const mine=()=>{const r=T.filter(t=>t.aid==me.aid);return`<h1>Мои треки</h1><div style="height:12px"></div>${r.length?r.map(row).join(''):empty('♪','Треков пока нет','Отправь трек боту, и он появится здесь.')}`};
+function prof(){const m=T.filter(t=>t.aid==me.aid&&t.n),avg=m.length?(m.reduce((s,t)=>s+t.avg,0)/m.length).toFixed(1):'—';
+return`<div class="row" style="margin-bottom:6px"><div class="cv av big" style="--h:350">${esc(U.first_name[0])}</div><div><h1 style="font-size:24px">${esc(U.first_name)}</h1><span class="mu">@${esc(U.username||'')}</span></div></div>
+<div class="stats"><div class="stat"><b>${T.filter(t=>t.aid==me.aid).length}</b><span class="mu">треков</span></div><div class="stat"><b>${avg}</b><span class="mu">средняя</span></div><div class="stat"><b>${Object.keys(votes).length}</b><span class="mu">оценок поставил</span></div></div>
+<button class="btn" data-a="ar" data-id="${me.aid}">Моя карточка музыканта</button><button class="btn ghost" data-a="tab" data-id="mine">Мои треки</button>`}
+const V={home,search,list,mine,me:prof};
+function render(){$('#app').innerHTML=V[tab]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.id==tab))}
+function openOv(h){stack.push(h);const o=$('#ov');o.innerHTML=`<div><button class="x" data-a="back" aria-label="Назад">←</button>${h}</div>`;o.classList.add('open');o.scrollTop=0;tg&&tg.BackButton&&tg.BackButton.show()}
+function back(){stack.pop();const o=$('#ov');if(stack.length){o.innerHTML=`<div><button class="x" data-a="back">←</button>${stack[stack.length-1]}</div>`}else{o.classList.remove('open');tg&&tg.BackButton&&tg.BackButton.hide()}render()}
+tg&&tg.BackButton&&tg.BackButton.onClick(back);
+let sel=0;
+function track(id){const t=trk(id),a=art(t.aid),own=t.aid==me.aid;sel=votes[id]||0;
+openOv(`<div style="text-align:center">${cv(t.title,'xl')}<h1 style="font-size:26px;margin-top:20px">${esc(t.title)}</h1>
+<button class="mu" data-a="ar" data-id="${a.id}" style="font-size:15px;margin-top:4px">${esc(a.name)}</button></div>
+<div class="row" style="justify-content:center;margin:14px 0"><span class="sc">${sc(t)}</span><span class="mu">${t.n?plur(t.n):'Станешь первым'}</span></div>
+${own?`<p class="mu" style="text-align:center;margin:20px 0">Свои треки оценивать нельзя.</p>`:`<div class="big" id="big">${sel||'–'}</div><p class="mu" style="text-align:center">${votes[id]?'Твоя оценка, её можно изменить':'Выбери оценку от 1 до 10'}</p>
+<div class="eq" id="eq">${[...Array(10)].map((_,i)=>`<button data-a="bar" data-id="${i+1}" style="--hh:${34+i*9}%" class="${i<sel?'on':''}" aria-label="${i+1}"></button>`).join('')}</div>
+<button class="btn" id="go" data-a="send" data-id="${id}" ${sel?'':'disabled'}>${votes[id]?'Изменить оценку':'Оценить'}</button>`}
+<button class="btn ghost" data-a="pl" data-id="${id}">${pl.has(id)?'Убрать из плейлиста':'Добавить в плейлист'}</button>`)}
+function artist(id){const a=art(id),r=T.filter(t=>t.aid==id),m=r.filter(t=>t.n),avg=m.length?(m.reduce((s,t)=>s+t.avg,0)/m.length).toFixed(1):'—';
+openOv(`<div style="text-align:center">${cv(a.name,'xl').replace('xl','xl')}<h1 style="margin-top:18px">${esc(a.name)}</h1><span class="mu">@${esc(a.tg)}</span></div>
+<div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat"><b>${r.length}</b><span class="mu">треков</span></div><div class="stat"><b>${avg}</b><span class="mu">средняя оценка</span></div></div>
+<p>${esc(a.bio||'Описание пока не добавлено.')}</p>${a.sc?`<div class="chips" style="margin-top:12px"><span class="chip">${esc(a.sc)}</span></div>`:''}
+${id==me.aid?'<button class="btn ghost" data-a="edit">Редактировать карточку</button>':''}<h2>Треки</h2>${r.map(row).join('')}`)}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,id=el.dataset.id;
+if(a=='tab'){stack=[];$('#ov').classList.remove('open');tab=id;render();$('#app').scrollTop=0;hap()}
+else if(a=='t')track(+id);else if(a=='ar')artist(+id);else if(a=='back')back();
+else if(a=='sort'){sort=id;render()}
+else if(a=='pl'){e.stopPropagation();pl.has(+id)?pl.delete(+id):pl.add(+id);api('playlist',{track:+id,on:pl.has(+id)}).catch(x=>toast(x.message));toast(pl.has(+id)?'Добавлено в плейлист':'Убрано из плейлиста');hap();
+if(stack.length){const s=stack.pop();back();track(+id)}else render()}
+else if(a=='bar'){sel=+id;hap();document.querySelectorAll('#eq button').forEach((b,i)=>b.classList.toggle('on',i<sel));$('#big').textContent=sel;$('#go').disabled=false}
+else if(a=='send'){const t=trk(+id);el.disabled=true;api('rate',{track:+id,score:sel}).then(r=>{t.avg=r.avg;t.n=r.n;votes[id]=sel;toast('Оценка сохранена');hap();back();setTimeout(()=>track(+id),50)}).catch(x=>{toast(x.message);el.disabled=false})}
+else if(a=='edit')toast('Напиши боту /bio и текст или /sc и ссылку')});
+document.addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value;$('#res').innerHTML=res()}});
+$('#app').innerHTML=skel();
+async function api(p,b){const r=await fetch('/api/'+p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json','X-Init-Data':tg?tg.initData:''},body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Ошибка сервера');return j}
+api('bootstrap').then(d=>{A=d.artists;T=d.tracks;me.aid=d.me.aid;pl=new Set(d.playlist);votes=d.votes;render();
+const p=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||'',m=p.match(/^(rate|artist|playlist)_(\d+)$/);
+if(m){const id=+m[2];if(m[1]=='artist'&&art(id))artist(id);else if(trk(id)){if(m[1]=='playlist'&&!pl.has(id)){pl.add(id);api('playlist',{track:id,on:true}).catch(()=>{});toast('Добавлено в плейлист')}track(id)}}
+}).catch(e=>{$('#app').innerHTML=empty('!','Не получилось загрузить',esc(e.message))});
+</script></body></html>
