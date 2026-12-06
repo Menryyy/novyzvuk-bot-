@@ -21,7 +21,7 @@ CHANNEL_URL = "https://t.me/new_zvuk"
 PARTNER_URL = "https://t.me/Twixiwice"
 APP_LINK = os.environ.get("MINIAPP_LINK", "https://t.me/newzvuk_bot/app")
 
-db = sqlite3.connect("bot.db")
+db = sqlite3.connect("bot.db", check_same_thread=False)
 db.execute("create table if not exists tracks(id integer primary key autoincrement, author text, title text)")
 db.execute("create table if not exists votes(track_id int, user_id int, score int, primary key(track_id, user_id))")
 db.execute("create table if not exists playlist(user_id int, track_id int, primary key(user_id, track_id))")
