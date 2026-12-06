@@ -31,6 +31,11 @@ for col in ("author_id int", "file_id text", "msg_id int", "created int"):
         db.execute(f"alter table tracks add column {col}")
     except sqlite3.OperationalError:
         pass
+for col in ("photo text", "tgk text", "tiktok text", "ym text", "spotify text", "vk text", "ig text", "card int default 0"):
+    try:
+        db.execute(f"alter table artists add column {col}")
+    except sqlite3.OperationalError:
+        pass
 db.commit()
 
 bot = Bot(BOT_TOKEN)
@@ -55,8 +60,9 @@ def conditions_kb() -> InlineKeyboardMarkup:
 
 
 UPLOAD_BTN = "🎵 Загрузить трек"
+CARD_BTN = "🎤 Карточка артиста"
 main_kb = ReplyKeyboardMarkup(
-    keyboard=[[KeyboardButton(text=UPLOAD_BTN)]], resize_keyboard=True)
+    keyboard=[[KeyboardButton(text=UPLOAD_BTN), KeyboardButton(text=CARD_BTN)]], resize_keyboard=True)
 
 skip_kb = InlineKeyboardMarkup(inline_keyboard=[
     [InlineKeyboardButton(text="⏭ ПРОПУСТИТЬ", callback_data="skip")]])
@@ -185,6 +191,10 @@ async def publish(user, msg: Message, photo=None):
 
 @dp.message(F.photo)
 async def on_photo(m: Message):
+    if m.from_user.id in card_state:
+        if CARD_STEPS[card_state[m.from_user.id]["i"]][0] == "photo":
+            await card_next(m, m.from_user, m.photo[-1].file_id)
+        return
     await publish(m.from_user, m, m.photo)
 
 
@@ -224,6 +234,94 @@ async def profile_cmd(m: Message, command: CommandObject):
     await m.answer("Сохранено ✅")
 
 
+# ---------- Карточка артиста: диалог в боте ----------
+CARD_STEPS = [
+    ("name", "💎 <b>Как тебя называть?</b>\nИмя артиста или название проекта."),
+    ("photo", "📷 <b>Пришли фото для карточки.</b>\nНеобязательно твоё, главное чтобы была."),
+    ("bio", "🤪 <b>О себе:</b> пара предложений."),
+    ("tgk", "📲 <b>Ссылка на твой тгк.</b>\nБесплатная реклама, если выложишь пост про «Новый звук»."),
+    ("sc", "🌟 <b>Ссылка на SoundCloud.</b>\nБесплатная реклама, если подпишешься: https://on.soundcloud.com/1AncI07y5ufod0bxp6"),
+    ("tiktok", "1️⃣ <b>Ссылка на TikTok.</b>\nБесплатная реклама, если подписан: http://tiktok.com/@youngage11111"),
+    ("ym", "🎼 <b>Яндекс Музыка:</b> ссылка, если есть."),
+    ("spotify", "🎧 <b>Spotify:</b> ссылка, если есть."),
+    ("vk", "💜 <b>VK:</b> ссылка, если есть."),
+    ("ig", "🌐 <b>Instagram:</b> ссылка, если есть."),
+]
+LINKS = {"tgk", "sc", "tiktok", "ym", "spotify", "vk", "ig"}
+card_state = {}
+skip_card_kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="⏭ Пропустить", callback_data="cskip")]])
+
+
+async def card_ask(msg, uid):
+    await msg.answer(CARD_STEPS[card_state[uid]["i"]][1], parse_mode="HTML",
+                     reply_markup=skip_card_kb, disable_web_page_preview=True)
+
+
+async def card_next(msg, user, value=None):
+    st = card_state[user.id]
+    key = CARD_STEPS[st["i"]][0]
+    if value:
+        if key in LINKS:
+            value = value.strip()[:300]
+            if value.startswith("@") and key == "tgk":
+                value = "https://t.me/" + value[1:]
+            elif not value.startswith(("http://", "https://")):
+                value = "https://" + value
+        st["d"][key] = value[:300] if key != "photo" else value
+    st["i"] += 1
+    if st["i"] < len(CARD_STEPS):
+        await card_ask(msg, user.id)
+        return
+    d = card_state.pop(user.id)["d"]
+    db.execute("insert or ignore into artists(user_id, name, tg) values(?, ?, ?)",
+               (user.id, user.full_name, user.username or ""))
+    db.execute("""update artists set name=?, tg=?, bio=?, tgk=?, sc=?, tiktok=?, ym=?, spotify=?, vk=?, ig=?, card=1
+                  where user_id=?""", (d.get("name") or user.full_name, user.username or "", d.get("bio", ""),
+                                       d.get("tgk", ""), d.get("sc", ""), d.get("tiktok", ""), d.get("ym", ""),
+                                       d.get("spotify", ""), d.get("vk", ""), d.get("ig", ""), user.id))
+    if d.get("photo"):
+        db.execute("update artists set photo=? where user_id=?", (d["photo"], user.id))
+    db.commit()
+    await msg.answer("✅ <b>Карточка готова!</b> Она появилась в приложении «Новый звук».\n"
+                     "Твои треки подтянутся сами: все, что ты публикуешь через бота.",
+                     parse_mode="HTML", reply_markup=main_kb)
+
+
+@dp.message(F.text == CARD_BTN)
+async def card_start(m: Message):
+    card_state[m.from_user.id] = {"i": 0, "d": {}}
+    await m.answer("Создаём карточку музыканта. Любой шаг можно пропустить 👇")
+    await card_ask(m, m.from_user.id)
+
+
+@dp.message(F.text, lambda m: m.from_user.id in card_state)
+async def card_text(m: Message):
+    if CARD_STEPS[card_state[m.from_user.id]["i"]][0] == "photo":
+        await m.answer("Пришли именно картинку или нажми «Пропустить».")
+        return
+    await card_next(m, m.from_user, m.text)
+
+
+@dp.callback_query(F.data == "cskip")
+async def card_skip(cb: CallbackQuery):
+    await cb.answer()
+    if cb.from_user.id not in card_state:
+        return
+    try:
+        await cb.message.edit_reply_markup(reply_markup=None)
+    except TelegramBadRequest:
+        pass
+    await card_next(cb.message, cb.from_user, None)
+
+
+async def photo_route(req):
+    r = db.execute("select photo from artists where user_id=? and card=1", (int(req.match_info["uid"]),)).fetchone()
+    if not r or not r[0]:
+        return web.Response(status=404)
+    buf = await bot.download(r[0])
+    return web.Response(body=buf.read(), content_type="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
+
+
 # ---------- Mini App: сервер и API ----------
 def user_from_init(data: str):
     d = dict(parse_qsl(data, keep_blank_values=True))
@@ -245,15 +343,13 @@ async def api_bootstrap(req):
     u = user_from_init(req.headers.get("X-Init-Data", ""))
     if not u:
         return err("Открой приложение из Telegram", 401)
-    db.execute("insert or ignore into artists(user_id, name, tg) values(?, ?, ?)",
-               (u["id"], u.get("first_name", ""), u.get("username", "")))
-    db.commit()
     tracks = [{"id": r[0], "title": r[1], "aid": r[2], "d": r[3] or 0, "avg": round(r[4] or 0, 2), "n": r[5]}
               for r in db.execute("""select t.id, t.title, t.author_id, t.created,
                 (select avg(score) from votes where track_id=t.id), (select count(*) from votes where track_id=t.id)
                 from tracks t join artists a on a.user_id=t.author_id order by t.id desc limit 300""")]
-    artists = [{"id": r[0], "name": r[1], "tg": r[2] or "", "bio": r[3] or "", "sc": r[4] or ""}
-               for r in db.execute("select user_id, name, tg, bio, sc from artists")]
+    keys = ("id", "name", "tg", "bio", "tgk", "sc", "tiktok", "ym", "spotify", "vk", "ig")
+    artists = [{**{k: (v or "") for k, v in zip(keys, r)}, "ph": bool(r[11]), "card": bool(r[12])}
+               for r in db.execute("select user_id, name, tg, bio, tgk, sc, tiktok, ym, spotify, vk, ig, photo, card from artists")]
     pl = [r[0] for r in db.execute("select track_id from playlist where user_id=?", (u["id"],))]
     votes = {str(a): b for a, b in db.execute("select track_id, score from votes where user_id=?", (u["id"],))}
     return web.json_response({"me": {"aid": u["id"]}, "tracks": tracks, "artists": artists, "playlist": pl, "votes": votes})
@@ -306,7 +402,7 @@ async def index(req):
 
 async def main():
     app = web.Application()
-    app.add_routes([web.get("/", index), web.get("/api/bootstrap", api_bootstrap),
+    app.add_routes([web.get("/", index), web.get("/photo/{uid}", photo_route), web.get("/api/bootstrap", api_bootstrap),
                     web.post("/api/rate", api_rate), web.post("/api/playlist", api_playlist)])
     runner = web.AppRunner(app)
     await runner.setup()
