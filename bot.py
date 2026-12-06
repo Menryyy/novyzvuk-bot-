@@ -251,7 +251,31 @@ CARD_STEPS = [
     ("ig", "🌐 <b>Instagram:</b> ссылка, если есть."),
 ]
 LINKS = {"tgk", "sc", "tiktok", "ym", "spotify", "vk", "ig"}
-card_state = {}
+db.execute("create table if not exists cstate(user_id integer primary key, i int, d text)")
+db.commit()
+
+
+class CardState:
+    """Шаги диалога хранятся в базе, чтобы переживать перезапуск бота."""
+    def __contains__(self, uid):
+        return db.execute("select 1 from cstate where user_id=?", (uid,)).fetchone() is not None
+
+    def __getitem__(self, uid):
+        i, d = db.execute("select i, d from cstate where user_id=?", (uid,)).fetchone()
+        return {"i": i, "d": json.loads(d)}
+
+    def __setitem__(self, uid, st):
+        db.execute("insert or replace into cstate values(?, ?, ?)", (uid, st["i"], json.dumps(st["d"])))
+        db.commit()
+
+    def pop(self, uid):
+        st = self[uid]
+        db.execute("delete from cstate where user_id=?", (uid,))
+        db.commit()
+        return st
+
+
+card_state = CardState()
 skip_card_kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="⏭ Пропустить", callback_data="cskip")]])
 
 
@@ -276,6 +300,7 @@ async def card_next(msg, user, value=None):
                 value = "https://" + value
         st["d"][key] = value[:300] if key != "photo" else value
     st["i"] += 1
+    card_state[user.id] = st
     if st["i"] < len(CARD_STEPS):
         await card_ask(msg, user.id)
         return
@@ -317,9 +342,10 @@ async def card_text(m: Message):
 
 @dp.callback_query(F.data == "cskip")
 async def card_skip(cb: CallbackQuery):
-    await cb.answer()
     if cb.from_user.id not in card_state:
+        await cb.answer("Сессия сбросилась. Нажми «🎤 Карточка артиста» и начни заново.", show_alert=True)
         return
+    await cb.answer()
     try:
         await cb.message.edit_reply_markup(reply_markup=None)
     except TelegramBadRequest:
