@@ -1,4 +1,4 @@
-import asyncio, hashlib, hmac, html, json, os, sqlite3, time
+import asyncio, re, hashlib, hmac, html, json, os, sqlite3, time
 from urllib.parse import parse_qsl
 from aiohttp import web
 from aiogram import Bot, Dispatcher, F
@@ -36,6 +36,9 @@ for col in ("photo text", "tgk text", "tiktok text", "ym text", "spotify text", 
         db.execute(f"alter table artists add column {col}")
     except sqlite3.OperationalError:
         pass
+# чистим тех, кто не создавал карточку и не публиковал треки
+db.execute("delete from artists where coalesce(card, 0)=0 and user_id not in "
+           "(select author_id from tracks where author_id is not null)")
 db.commit()
 
 bot = Bot(BOT_TOKEN)
@@ -253,8 +256,12 @@ skip_card_kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=
 
 
 async def card_ask(msg, uid):
-    await msg.answer(CARD_STEPS[card_state[uid]["i"]][1], parse_mode="HTML",
-                     reply_markup=skip_card_kb, disable_web_page_preview=True)
+    text = CARD_STEPS[card_state[uid]["i"]][1]
+    try:
+        await msg.answer(text, parse_mode="HTML", reply_markup=skip_card_kb)
+    except Exception as e:
+        print("Ошибка вопроса карточки:", repr(e))
+        await msg.answer(re.sub(r"<.*?>", "", text), reply_markup=skip_card_kb)
 
 
 async def card_next(msg, user, value=None):
@@ -285,6 +292,12 @@ async def card_next(msg, user, value=None):
     await msg.answer("✅ <b>Карточка готова!</b> Она появилась в приложении «Новый звук».\n"
                      "Твои треки подтянутся сами: все, что ты публикуешь через бота.",
                      parse_mode="HTML", reply_markup=main_kb)
+
+
+@dp.errors()
+async def on_error(event):
+    print("Ошибка в обработчике:", repr(event.exception))
+    return True
 
 
 @dp.message(F.text == CARD_BTN)
@@ -397,7 +410,8 @@ async def api_playlist(req):
 
 
 async def index(req):
-    return web.FileResponse(os.path.join(os.path.dirname(os.path.abspath(__file__)), "miniapp", "index.html"))
+    return web.FileResponse(os.path.join(os.path.dirname(os.path.abspath(__file__)), "miniapp", "index.html"),
+                            headers={"Cache-Control": "no-store"})
 
 
 async def main():
